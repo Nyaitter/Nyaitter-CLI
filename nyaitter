@@ -59,26 +59,15 @@ CONF
   chmod 600 "$CONFIG_FILE"
 }
 
-# ── API 呼び出しヘルパー ───────────────────────────────────────────────────────
+# ── API 呼び出しヘルパー（Nyaitter.js 経由） ───────────────────────────────
 
 api_request() {
   local method="$1"
   local endpoint="$2"
   local data="${3:-}"
 
-  local url="${NYAITTER_URL%/}${endpoint}"
-  local headers=("-H" "Accept: application/json")
-
-  if [ -n "$NYAITTER_TOKEN" ]; then
-    headers+=("-H" "Authorization: Bearer ${NYAITTER_TOKEN}")
-  fi
-
-  if [ -n "$data" ]; then
-    headers+=("-H" "Content-Type: application/json")
-    curl -s -X "$method" "${headers[@]}" -d "$data" "$url"
-  else
-    curl -s -X "$method" "${headers[@]}" "$url"
-  fi
+  NYAITTER_URL="$NYAITTER_URL" NYAITTER_TOKEN="$NYAITTER_TOKEN" \
+    node "${SCRIPT_DIR}/lib/api.js" "$method" "$endpoint" "$data"
 }
 
 # ── ヘルプ表示 ────────────────────────────────────────────────────────────────
@@ -608,7 +597,7 @@ case "$CMD" in
       else
         if command -v jq >/dev/null 2>&1; then
           echo -e "${C_BOLD}✉️ DM チャンネル一覧:${C_RESET}"
-          echo "$RES" | jq -r '(.channels // .)[] | "  - #\(.id) \(.name // .targetUser.name // "DM")"' 2>/dev/null || echo "$RES"
+          echo "$RES" | jq -r '(.dm // .channels // .)[] | "  - #\(.id) \(.title // .name // .targetUser.name // "DM")"' 2>/dev/null || echo "$RES"
         else
           echo "$RES"
         fi

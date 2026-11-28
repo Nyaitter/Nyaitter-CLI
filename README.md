@@ -7,6 +7,8 @@
 
 ## インストール
 
+動作には Node.js が必要です。
+
 ```bash
 cd Nyaitter-CLI
 ./install.sh
