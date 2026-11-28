@@ -298,7 +298,7 @@ case "$CMD" in
         '{
           content: $content,
           visibility: $visibility
-        } + (if $replyTo != "" then {reply_to_id: ($replyTo | tonumber)} else {} end)
+        } + (if $replyTo != "" then {reply_to: ($replyTo | tonumber)} else {} end)
           + (if $repostTo != "" then {repost_id: ($repostTo | tonumber)} else {} end)')
     else
       PAYLOAD="{\"content\":\"$CONTENT\",\"visibility\":\"$VISIBILITY\"}"

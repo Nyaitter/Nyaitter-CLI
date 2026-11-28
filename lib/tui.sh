@@ -477,7 +477,7 @@ run_tui() {
           tput civis
           if [ -n "$reply_content" ]; then
             local r_payload
-            r_payload=$(jq -n --arg c "$reply_content" --argjson r "$curr_pid" '{ content: $c, visibility: "public", reply_to_id: $r }')
+            r_payload=$(jq -n --arg c "$reply_content" --argjson r "$curr_pid" '{ content: $c, visibility: "public", reply_to: $r }')
             api_request POST "/posts" "$r_payload" >/dev/null 2>&1 || true
             toast_msg="✅ ポスト #${curr_pid} に返信しました！"
             fetch_current_tab_data
