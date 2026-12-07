@@ -70,6 +70,18 @@ api_request() {
     node "${SCRIPT_DIR}/lib/api.js" "$method" "$endpoint" "$data"
 }
 
+# 応答 JSON から API エラーの文言を取り出す（成功時は空文字）
+api_error_message() {
+  local res="$1"
+  if command -v jq >/dev/null 2>&1; then
+    echo "$res" | jq -r 'if has("error") or .success == false then (.error // .message // "不明なエラー") else empty end' 2>/dev/null
+  else
+    case "$res" in
+      *'"error":'*) echo "API エラー" ;;
+    esac
+  fi
+}
+
 # ── ヘルプ表示 ────────────────────────────────────────────────────────────────
 
 show_help() {
@@ -380,6 +392,11 @@ case "$CMD" in
     if [ "$OPT_JSON" -eq 1 ]; then
       echo "$RES"
     else
+      ERR_MSG=$(api_error_message "$RES")
+      if [ -n "$ERR_MSG" ]; then
+        echo -e "${C_RED}❌ ポスト #${POST_ID} を削除できませんでした: ${ERR_MSG}${C_RESET}" >&2
+        exit 1
+      fi
       echo -e "${C_GREEN}🗑️ ポスト #${POST_ID} を削除しました。${C_RESET}"
     fi
     ;;
@@ -395,6 +412,11 @@ case "$CMD" in
     if [ "$OPT_JSON" -eq 1 ]; then
       echo "$RES"
     else
+      ERR_MSG=$(api_error_message "$RES")
+      if [ -n "$ERR_MSG" ]; then
+        echo -e "${C_RED}❌ ポスト #${POST_ID} にいいねできませんでした: ${ERR_MSG}${C_RESET}" >&2
+        exit 1
+      fi
       echo -e "${C_RED}❤️ ポスト #${POST_ID} にいいねしました。${C_RESET}"
     fi
     ;;
@@ -409,6 +431,11 @@ case "$CMD" in
     if [ "$OPT_JSON" -eq 1 ]; then
       echo "$RES"
     else
+      ERR_MSG=$(api_error_message "$RES")
+      if [ -n "$ERR_MSG" ]; then
+        echo -e "${C_RED}❌ ポスト #${POST_ID} のいいねを取り消せませんでした: ${ERR_MSG}${C_RESET}" >&2
+        exit 1
+      fi
       echo -e "${C_DIM}💔 ポスト #${POST_ID} のいいねを取り消しました。${C_RESET}"
     fi
     ;;
@@ -424,6 +451,11 @@ case "$CMD" in
     if [ "$OPT_JSON" -eq 1 ]; then
       echo "$RES"
     else
+      ERR_MSG=$(api_error_message "$RES")
+      if [ -n "$ERR_MSG" ]; then
+        echo -e "${C_RED}❌ ポスト #${POST_ID} をリポストできませんでした: ${ERR_MSG}${C_RESET}" >&2
+        exit 1
+      fi
       echo -e "${C_GREEN}🔁 ポスト #${POST_ID} をリポストしました。${C_RESET}"
     fi
     ;;
@@ -438,6 +470,11 @@ case "$CMD" in
     if [ "$OPT_JSON" -eq 1 ]; then
       echo "$RES"
     else
+      ERR_MSG=$(api_error_message "$RES")
+      if [ -n "$ERR_MSG" ]; then
+        echo -e "${C_RED}❌ ポスト #${POST_ID} のリポストを取り消せませんでした: ${ERR_MSG}${C_RESET}" >&2
+        exit 1
+      fi
       echo -e "${C_DIM}↩️ ポスト #${POST_ID} のリポストを取り消しました。${C_RESET}"
     fi
     ;;
@@ -482,6 +519,11 @@ case "$CMD" in
     if [ "$OPT_JSON" -eq 1 ]; then
       echo "$RES"
     else
+      ERR_MSG=$(api_error_message "$RES")
+      if [ -n "$ERR_MSG" ]; then
+        echo -e "${C_RED}❌ ユーザー #${USER_ID} をフォローできませんでした: ${ERR_MSG}${C_RESET}" >&2
+        exit 1
+      fi
       echo -e "${C_GREEN}➕ ユーザー #${USER_ID} をフォローしました。${C_RESET}"
     fi
     ;;
@@ -496,6 +538,11 @@ case "$CMD" in
     if [ "$OPT_JSON" -eq 1 ]; then
       echo "$RES"
     else
+      ERR_MSG=$(api_error_message "$RES")
+      if [ -n "$ERR_MSG" ]; then
+        echo -e "${C_RED}❌ ユーザー #${USER_ID} のフォローを解除できませんでした: ${ERR_MSG}${C_RESET}" >&2
+        exit 1
+      fi
       echo -e "${C_DIM}➖ ユーザー #${USER_ID} のフォローを解除しました。${C_RESET}"
     fi
     ;;
@@ -588,6 +635,11 @@ case "$CMD" in
       if [ "$OPT_JSON" -eq 1 ]; then
         echo "$RES"
       else
+        ERR_MSG=$(api_error_message "$RES")
+        if [ -n "$ERR_MSG" ]; then
+          echo -e "${C_RED}❌ DM を送信できませんでした: ${ERR_MSG}${C_RESET}" >&2
+          exit 1
+        fi
         echo -e "${C_GREEN}✉️ DM を送信しました。${C_RESET}"
       fi
     else
