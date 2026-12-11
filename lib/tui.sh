@@ -122,10 +122,13 @@ run_tui() {
         local raw_json
         raw_json=$(api_request GET "/dm" 2>/dev/null || echo "{}")
         mapfile -t cached_items < <(echo "$raw_json" | jq -r '
-          (.channels // .)[] |
+          ((.members // []) | map({key: (.id | tostring), value: .name}) | from_entries) as $names
+          | (.dm // .channels // .)[] |
           [
             (.id // ""),
-            ((.name // .targetUser.name // "DMスレッド") | gsub("[\t\n]"; " "))
+            (((.title // .name // .targetUser.name // ([(.member // [])[] | $names[(. | tostring)] // ("#" + (. | tostring))] | join(", "))) +
+              (if (.latest_message.content // "") != "" then ": " + .latest_message.content
+               elif .latest_message.e2e then ": 暗号化されたメッセージ" else "" end)) | gsub("[\t\n]"; " "))
           ] | @tsv
         ' 2>/dev/null || true)
         cached_count="${#cached_items[@]}"
@@ -536,10 +539,15 @@ run_tui() {
           stty -echo
           tput civis
           if [ -n "$dm_target" ] && [ -n "$dm_text" ]; then
-            local dm_payload
+            local dm_payload dm_res dm_err
             dm_payload=$(jq -n --arg msg "$dm_text" '{ content: $msg }')
-            api_request POST "/dm/${dm_target}/messages" "$dm_payload" >/dev/null 2>&1 || true
-            toast_msg="✉️ DMを送信しました！"
+            dm_res=$(api_request POST "/dm/${dm_target}/messages" "$dm_payload" 2>/dev/null || echo '{}')
+            dm_err=$(api_error_message "$dm_res")
+            if [ -n "$dm_err" ]; then
+              toast_msg="❌ DMを送信できませんでした: ${dm_err}"
+            else
+              toast_msg="✉️ DMを送信しました！"
+            fi
             fetch_current_tab_data
           fi
         fi
