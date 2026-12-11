@@ -29,6 +29,12 @@ nyaitter config set token <発行したAPIキー>
 nyaitter whoami
 ```
 
+DM のキーコードを設定している場合は、設定ファイル `~/.config/nyaitter/config` に次の行を足してください。
+
+```bash
+NYAITTER_DM_KEY_CODE="<キーコード>"
+```
+
 ---
 
 ## 画面表示モード (TUI)
@@ -83,6 +89,11 @@ nyaitter follow <ユーザーID>
 # 通知
 nyaitter notif
 nyaitter notif read
+
+# DM
+nyaitter dm list
+nyaitter dm show <DM ID>
+nyaitter dm send <ユーザーID> "こんにちは！"
 
 # スクリプト連携用 (JSON出力)
 nyaitter tl --json

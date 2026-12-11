@@ -42,6 +42,7 @@ fi
 load_config() {
   NYAITTER_URL="${NYAITTER_URL:-https://nyaitter.example.com}"
   NYAITTER_TOKEN="${NYAITTER_TOKEN:-}"
+  NYAITTER_DM_KEY_CODE="${NYAITTER_DM_KEY_CODE:-}"
 
   if [ -f "$CONFIG_FILE" ]; then
     # shellcheck disable=SC1090
@@ -55,6 +56,7 @@ save_config() {
   cat <<CONF > "$CONFIG_FILE"
 NYAITTER_URL="${NYAITTER_URL}"
 NYAITTER_TOKEN="${NYAITTER_TOKEN}"
+NYAITTER_DM_KEY_CODE="${NYAITTER_DM_KEY_CODE}"
 CONF
   chmod 600 "$CONFIG_FILE"
 }
@@ -67,7 +69,20 @@ api_request() {
   local data="${3:-}"
 
   NYAITTER_URL="$NYAITTER_URL" NYAITTER_TOKEN="$NYAITTER_TOKEN" \
+  NYAITTER_DM_KEY_CODE="$NYAITTER_DM_KEY_CODE" \
     node "${SCRIPT_DIR}/lib/api.js" "$method" "$endpoint" "$data"
+}
+
+# 応答 JSON から API エラーの文言を取り出す（成功時は空文字）
+api_error_message() {
+  local res="$1"
+  if command -v jq >/dev/null 2>&1; then
+    echo "$res" | jq -r 'if has("error") or .success == false then (.error // .message // "不明なエラー") else empty end' 2>/dev/null
+  else
+    case "$res" in
+      *'"error":'*) echo "API エラー" ;;
+    esac
+  fi
 }
 
 # ── ヘルプ表示 ────────────────────────────────────────────────────────────────
@@ -113,6 +128,7 @@ show_help() {
   echo "  ${C_CYAN}notif, notifications${C_RESET}         通知一覧を取得"
   echo "  ${C_CYAN}notif read [id]${C_RESET}              通知を既読化 (ID省略時は全既読)"
   echo "  ${C_CYAN}dm list${C_RESET}                       DM チャンネル一覧"
+  echo "  ${C_CYAN}dm show <dmId>${C_RESET}                DM のメッセージを表示"
   echo "  ${C_CYAN}dm send <userId> <本文>${C_RESET}       DM メッセージを送信"
   echo ""
   echo "${C_BOLD}共通オプション:${C_RESET}"
@@ -380,6 +396,11 @@ case "$CMD" in
     if [ "$OPT_JSON" -eq 1 ]; then
       echo "$RES"
     else
+      ERR_MSG=$(api_error_message "$RES")
+      if [ -n "$ERR_MSG" ]; then
+        echo -e "${C_RED}❌ ポスト #${POST_ID} を削除できませんでした: ${ERR_MSG}${C_RESET}" >&2
+        exit 1
+      fi
       echo -e "${C_GREEN}🗑️ ポスト #${POST_ID} を削除しました。${C_RESET}"
     fi
     ;;
@@ -395,6 +416,11 @@ case "$CMD" in
     if [ "$OPT_JSON" -eq 1 ]; then
       echo "$RES"
     else
+      ERR_MSG=$(api_error_message "$RES")
+      if [ -n "$ERR_MSG" ]; then
+        echo -e "${C_RED}❌ ポスト #${POST_ID} にいいねできませんでした: ${ERR_MSG}${C_RESET}" >&2
+        exit 1
+      fi
       echo -e "${C_RED}❤️ ポスト #${POST_ID} にいいねしました。${C_RESET}"
     fi
     ;;
@@ -409,6 +435,11 @@ case "$CMD" in
     if [ "$OPT_JSON" -eq 1 ]; then
       echo "$RES"
     else
+      ERR_MSG=$(api_error_message "$RES")
+      if [ -n "$ERR_MSG" ]; then
+        echo -e "${C_RED}❌ ポスト #${POST_ID} のいいねを取り消せませんでした: ${ERR_MSG}${C_RESET}" >&2
+        exit 1
+      fi
       echo -e "${C_DIM}💔 ポスト #${POST_ID} のいいねを取り消しました。${C_RESET}"
     fi
     ;;
@@ -424,6 +455,11 @@ case "$CMD" in
     if [ "$OPT_JSON" -eq 1 ]; then
       echo "$RES"
     else
+      ERR_MSG=$(api_error_message "$RES")
+      if [ -n "$ERR_MSG" ]; then
+        echo -e "${C_RED}❌ ポスト #${POST_ID} をリポストできませんでした: ${ERR_MSG}${C_RESET}" >&2
+        exit 1
+      fi
       echo -e "${C_GREEN}🔁 ポスト #${POST_ID} をリポストしました。${C_RESET}"
     fi
     ;;
@@ -438,6 +474,11 @@ case "$CMD" in
     if [ "$OPT_JSON" -eq 1 ]; then
       echo "$RES"
     else
+      ERR_MSG=$(api_error_message "$RES")
+      if [ -n "$ERR_MSG" ]; then
+        echo -e "${C_RED}❌ ポスト #${POST_ID} のリポストを取り消せませんでした: ${ERR_MSG}${C_RESET}" >&2
+        exit 1
+      fi
       echo -e "${C_DIM}↩️ ポスト #${POST_ID} のリポストを取り消しました。${C_RESET}"
     fi
     ;;
@@ -482,6 +523,11 @@ case "$CMD" in
     if [ "$OPT_JSON" -eq 1 ]; then
       echo "$RES"
     else
+      ERR_MSG=$(api_error_message "$RES")
+      if [ -n "$ERR_MSG" ]; then
+        echo -e "${C_RED}❌ ユーザー #${USER_ID} をフォローできませんでした: ${ERR_MSG}${C_RESET}" >&2
+        exit 1
+      fi
       echo -e "${C_GREEN}➕ ユーザー #${USER_ID} をフォローしました。${C_RESET}"
     fi
     ;;
@@ -496,6 +542,11 @@ case "$CMD" in
     if [ "$OPT_JSON" -eq 1 ]; then
       echo "$RES"
     else
+      ERR_MSG=$(api_error_message "$RES")
+      if [ -n "$ERR_MSG" ]; then
+        echo -e "${C_RED}❌ ユーザー #${USER_ID} のフォローを解除できませんでした: ${ERR_MSG}${C_RESET}" >&2
+        exit 1
+      fi
       echo -e "${C_DIM}➖ ユーザー #${USER_ID} のフォローを解除しました。${C_RESET}"
     fi
     ;;
@@ -588,16 +639,69 @@ case "$CMD" in
       if [ "$OPT_JSON" -eq 1 ]; then
         echo "$RES"
       else
+        ERR_MSG=$(api_error_message "$RES")
+        if [ -n "$ERR_MSG" ]; then
+          echo -e "${C_RED}❌ DM を送信できませんでした: ${ERR_MSG}${C_RESET}" >&2
+          exit 1
+        fi
         echo -e "${C_GREEN}✉️ DM を送信しました。${C_RESET}"
+      fi
+    elif [ "$ACTION" = "show" ]; then
+      DM_ID="${SUB_ARGS[1]:-}"
+      if [ -z "$DM_ID" ]; then
+        echo -e "${C_RED}使用法: nyaitter dm show <dmId>${C_RESET}" >&2
+        exit 1
+      fi
+      RES=$(api_request GET "/dm/${DM_ID}?limit=50")
+      if [ "$OPT_JSON" -eq 1 ]; then
+        echo "$RES"
+      else
+        ERR_MSG=$(api_error_message "$RES")
+        if [ -n "$ERR_MSG" ]; then
+          echo -e "${C_RED}❌ DM を取得できませんでした: ${ERR_MSG}${C_RESET}" >&2
+          exit 1
+        fi
+        if command -v jq >/dev/null 2>&1; then
+          echo "$RES" | jq -r '
+            ((.members // []) | map({key: (.id | tostring), value: .name}) | from_entries) as $names
+            | (.dm[0] // {}) as $room
+            | "✉️ \($room.title // "DM") (#\($room.id // ""))",
+              (($room.post // [])[] |
+                "  [\u001b[2m\(.created_at // "")\u001b[0m] \u001b[1m\($names[(.userid | tostring)] // ("#" + (.userid | tostring)))\u001b[0m: \(if (.content // .message // "") != "" then (.content // .message) elif .e2e then "暗号化されたメッセージ" else "" end)",
+                ((.attachments // [])[] |
+                  if .decrypted then
+                    "    📄 \(.decrypted.name) (\(.decrypted.mime), \(.decrypted.size) bytes)" +
+                    (if .decrypted.text then "\n\(.decrypted.text | split("\n") | map("    " + .) | join("\n"))" else "" end)
+                  elif .e2e then
+                    "    📄 暗号化された添付ファイル"
+                  else
+                    "    📄 \(.name // .id)"
+                  end))
+          ' 2>/dev/null || echo "$RES"
+        else
+          echo "$RES"
+        fi
       fi
     else
       RES=$(api_request GET "/dm")
       if [ "$OPT_JSON" -eq 1 ]; then
         echo "$RES"
       else
+        ERR_MSG=$(api_error_message "$RES")
+        if [ -n "$ERR_MSG" ]; then
+          echo -e "${C_RED}❌ DM 一覧を取得できませんでした: ${ERR_MSG}${C_RESET}" >&2
+          exit 1
+        fi
         if command -v jq >/dev/null 2>&1; then
           echo -e "${C_BOLD}✉️ DM チャンネル一覧:${C_RESET}"
-          echo "$RES" | jq -r '(.dm // .channels // .)[] | "  - #\(.id) \(.title // .name // .targetUser.name // "DM")"' 2>/dev/null || echo "$RES"
+          echo "$RES" | jq -r '
+            ((.members // []) | map({key: (.id | tostring), value: .name}) | from_entries) as $names
+            | (.dm // .channels // .)[] |
+            "  - #\(.id) \(.title // .name // .targetUser.name // ([(.member // [])[] | $names[(. | tostring)] // ("#" + (. | tostring))] | join(", ")) // "DM")" +
+            (if .latest_message then
+              "\n      \(if (.latest_message.content // "") != "" then (.latest_message.content | gsub("\\s+"; " ")) elif .latest_message.e2e then "暗号化されたメッセージ" else "" end)"
+            else "" end)
+          ' 2>/dev/null || echo "$RES"
         else
           echo "$RES"
         fi

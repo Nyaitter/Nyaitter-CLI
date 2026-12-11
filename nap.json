@@ -1,0 +1,12 @@
+{
+  "name": "nyaitter-cli",
+  "include": [
+    "**"
+  ],
+  "composition": [
+    {
+      "name": "nyaitter/nyaitter.js",
+      "version": "ba1906c73f6ad6e2524101cc86d60cbf825a600a871f69af30e25f17af7536f3"
+    }
+  ]
+}
