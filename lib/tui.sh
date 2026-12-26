@@ -423,7 +423,47 @@ run_tui() {
           selected_idx=$((selected_idx + 1))
         fi
         ;;
-      k|$'\x1b[A') # 上移動
+      k) # 設定タブでは API キー入力、それ以外は上移動
+        if [ "$current_tab" -eq 6 ]; then
+          tput cup $((rows - 1)) 0
+          stty echo
+          tput cnorm
+          printf "\033[1;36m🔑 API キー / Bot トークンを入力:\033[0m\033[K "
+          read -r input_tok
+          stty -echo
+          tput civis
+          if [ -n "$input_tok" ]; then
+            NYAITTER_TOKEN="$input_tok"
+            save_config
+            refresh_user_info
+            toast_msg="🔑 ログインに成功しました: ${my_name}"
+            current_tab=1
+            fetch_current_tab_data
+          fi
+        elif [ "$selected_idx" -gt 0 ]; then
+          selected_idx=$((selected_idx - 1))
+        fi
+        ;;
+      K) # 設定タブ: API キー入力
+        if [ "$current_tab" -eq 6 ]; then
+          tput cup $((rows - 1)) 0
+          stty echo
+          tput cnorm
+          printf "\033[1;36m🔑 API キー / Bot トークンを入力:\033[0m\033[K "
+          read -r input_tok
+          stty -echo
+          tput civis
+          if [ -n "$input_tok" ]; then
+            NYAITTER_TOKEN="$input_tok"
+            save_config
+            refresh_user_info
+            toast_msg="🔑 ログインに成功しました: ${my_name}"
+            current_tab=1
+            fetch_current_tab_data
+          fi
+        fi
+        ;;
+      $'\x1b[A') # 上移動
         [ "$selected_idx" -gt 0 ] && selected_idx=$((selected_idx - 1))
         ;;
 
@@ -554,26 +594,6 @@ run_tui() {
         ;;
 
       # ── 設定画面専用キー ───────────────────────────────────────────────────
-      k|K)
-        if [ "$current_tab" -eq 6 ]; then
-          tput cup $((rows - 1)) 0
-          stty echo
-          tput cnorm
-          printf "\033[1;36m🔑 API キー / Bot トークンを入力:\033[0m\033[K "
-          read -r input_tok
-          stty -echo
-          tput civis
-          if [ -n "$input_tok" ]; then
-            NYAITTER_TOKEN="$input_tok"
-            save_config
-            refresh_user_info
-            toast_msg="🔑 ログインに成功しました: ${my_name}"
-            current_tab=1
-            fetch_current_tab_data
-          fi
-        fi
-        ;;
-
       u|U)
         if [ "$current_tab" -eq 6 ]; then
           tput cup $((rows - 1)) 0
